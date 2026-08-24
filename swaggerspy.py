@@ -1,7 +1,10 @@
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import requests, sys, re
+import urllib3
 from colorama import Fore, Style
 import argparse
+
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 SEARCH_TERM = ""
 QUIET = False
@@ -62,7 +65,7 @@ def process_url(url, regex_patterns):
     global SEARCH_TERM
 
     try:
-        response = requests.get(url)
+        response = requests.get(url, verify=False)
         if response.status_code == 200:
             data = response.text
             matching_contents = []
@@ -93,7 +96,7 @@ def process_url(url, regex_patterns):
 
 def make_request(url, search_term, page):
     headers = {"accept": "application/json"}
-    response = requests.get(url.format(search_term, page + 1), headers=headers)
+    response = requests.get(url.format(search_term, page), headers=headers, verify=False)
     json_data = response.json()
     return json_data
 
@@ -112,8 +115,9 @@ def parse_data_api(json_api_data):
 
 
 def get_urls(search_term):
-    base_url = "https://app.swaggerhub.com/apiproxy/specs?sort=BEST_MATCH&order=DESC&query={}&page={}&limit=100"
+    base_url = "https://api.swaggerhub.com/apis?sort=BEST_MATCH&order=DESC&query={}&page={}&limit=100"
     session = requests.Session()
+    session.verify=False
 
     response = session.get(
         base_url.format(search_term, 0), headers={"accept": "application/json"}
